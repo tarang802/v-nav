@@ -16,6 +16,7 @@ export const AUDIT_ACTIONS = [
   'user_blocked',
   'user_unblocked',
   'event_removed_by_moderator',
+  'account_deleted',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
