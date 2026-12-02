@@ -21,6 +21,7 @@ import {
 } from '../validators/auth.js';
 import {
   blockBody,
+  deleteAccountBody,
   idParams,
   lookupQuery,
   pageQuery,
@@ -33,7 +34,14 @@ import {
 export function createV1Router(c: Container): Router {
   const router = Router();
   const auth = createAuthController(c.services.auth, { cookieSecure: c.config.cookieSecure });
-  const users = createUserController({ users: c.repos.users, events: c.events, images: c.services.images, limiter: c.services.limiter });
+  const users = createUserController({
+    users: c.repos.users,
+    events: c.events,
+    images: c.services.images,
+    limiter: c.services.limiter,
+    account: c.services.account,
+    sessions: c.services.sessions,
+  });
   const events = createEventController(c.services.events, c.services.sessions);
   const location = createLocationController(c.services.location);
   const social = createSocialController(c.services.friends, c.services.sessions);
@@ -64,6 +72,7 @@ export function createV1Router(c: Container): Router {
   router.get('/users/me', ...authed, users.me);
   router.patch('/users/me', ...authed, validate({ body: updateProfileBody }), users.updateMe);
   router.patch('/users/me/privacy', ...authed, validate({ body: updatePrivacyBody }), users.updatePrivacy);
+  router.delete('/users/me', ...authed, validate({ body: deleteAccountBody }), users.deleteMe);
   router.put('/users/me/avatar', ...authed, imageUpload, users.setAvatar);
   router.delete('/users/me/avatar', ...authed, users.removeAvatar);
   // /users/lookup must be registered before /users/:userId.

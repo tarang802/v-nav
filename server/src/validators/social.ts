@@ -37,6 +37,9 @@ export const updateProfileBody = z
   .strictObject({ name: z.string().trim().min(2).max(60).optional() })
   .refine((v) => Object.keys(v).length > 0, 'Nothing to update');
 
+/** Account deletion is confirmed with the current password. */
+export const deleteAccountBody = z.strictObject({ password: z.string().min(1).max(128) });
+
 export const updatePrivacyBody = z
   .strictObject({
     showOnlineStatus: z.boolean().optional(),
