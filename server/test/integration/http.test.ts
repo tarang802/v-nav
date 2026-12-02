@@ -81,3 +81,30 @@ describe('Redis-backed rate limits', () => {
     expect(await ctx.container.redis.pttl('rl:test:k')).toBeGreaterThan(0);
   });
 });
+
+describe('metrics', () => {
+  it('serves Prometheus metrics to this machine only, with route patterns not raw URLs', async () => {
+    await api(ctx.app).get('/api/v1/events/507f1f77bcf86cd799439011').expect(401);
+    const res = await api(ctx.app).get('/metrics').expect(200);
+    expect(res.headers['content-type']).toMatch(/text\/plain/);
+    expect(res.text).toContain('http_request_duration_seconds_bucket');
+    expect(res.text).toContain('socketio_connected_clients');
+    expect(res.text).toContain('nodejs_eventloop_lag_seconds');
+    expect(res.text).not.toContain('507f1f77bcf86cd799439011');
+  });
+
+  it('hides /metrics from other machines', async () => {
+    // Supertest always connects over loopback, so call the handler with a non-local peer address.
+    const { metricsEndpoint } = await import('../../src/observability/metrics.js');
+    const handler = metricsEndpoint(ctx.container.metrics, undefined);
+    let status = 0;
+    const res = { status: (s: number) => ((status = s), res), end: () => res, setHeader: () => {} };
+    await handler({ socket: { remoteAddress: '10.0.0.7' }, get: () => undefined } as never, res as never, () => {});
+    expect(status).toBe(404);
+
+    const withToken = metricsEndpoint(ctx.container.metrics, 'a-very-long-metrics-token');
+    status = 0;
+    await withToken({ socket: { remoteAddress: '127.0.0.1' }, get: () => undefined } as never, res as never, () => {});
+    expect(status).toBe(404); // a token is required once configured, even locally
+  });
+});
