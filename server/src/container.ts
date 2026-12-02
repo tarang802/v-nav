@@ -24,6 +24,8 @@ import { PresenceService } from './services/presenceService.js';
 import { EventRepository } from './repositories/eventRepository.js';
 import { EventService } from './services/eventService.js';
 import { ImageService } from './services/imageService.js';
+import { AccountService } from './services/accountService.js';
+import { createMetrics, type Metrics } from './observability/metrics.js';
 import { LocalStorage, type StorageAdapter } from './storage/storage.js';
 import { FriendService } from './services/friendService.js';
 import { RelationshipCache } from './services/relationshipCache.js';
@@ -40,6 +42,7 @@ export interface Container {
   redis: Redis;
   models: Models;
   lifecycle: Lifecycle;
+  metrics: Metrics;
   events: DomainEvents;
   repos: { users: UserRepository; social: SocialRepository };
   services: {
@@ -53,6 +56,7 @@ export interface Container {
     presence: PresenceService;
     images: ImageService;
     events: EventService;
+    account: AccountService;
   };
   storage: StorageAdapter;
 }
@@ -126,6 +130,21 @@ export function buildContainer(
     if (allSessions) await location.stop(userId, 'signed_out');
   });
 
+  const account = new AccountService({
+    mongo,
+    models,
+    redis,
+    users,
+    passwords,
+    sessions,
+    location,
+    cache: relationships,
+    images,
+    audit,
+    events,
+    logger,
+  });
+
   return {
     config,
     logger,
@@ -133,9 +152,10 @@ export function buildContainer(
     redis,
     models,
     lifecycle: { shuttingDown: false },
+    metrics: createMetrics(),
     events,
     repos: { users, social },
-    services: { tokens, sessions, limiter, auth, relationships, friends, location, presence, images, events: eventService },
+    services: { tokens, sessions, limiter, auth, relationships, friends, location, presence, images, events: eventService, account },
     storage,
   };
 }

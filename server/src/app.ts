@@ -7,6 +7,7 @@ import type { Container } from './container.js';
 import { createHealthController } from './controllers/healthController.js';
 import { errorHandler, httpLogger, notFound, requestId } from './middleware/http.js';
 import { createV1Router } from './routes/v1.js';
+import { metricsEndpoint } from './observability/metrics.js';
 
 /** Builds the Express app without listening, so tests can drive it with Supertest. */
 export function createApp(c: Container): Express {
@@ -19,7 +20,9 @@ export function createApp(c: Container): Express {
   // Probes come first: no logging, no CORS, no rate limits.
   app.get('/health', health.health);
   app.get('/ready', health.ready);
+  app.get('/metrics', metricsEndpoint(c.metrics, c.config.metricsToken));
 
+  app.use(c.metrics.httpMiddleware);
   app.use(requestId);
   app.use(httpLogger(c.logger));
   app.use(

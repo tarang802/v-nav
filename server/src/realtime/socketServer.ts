@@ -76,6 +76,7 @@ export function attachRealtime(http: HttpServer, c: Container, opts: RealtimeOpt
   const { users } = c.repos;
   const { tokens, sessions, relationships, location, presence } = c.services;
   const log = logger.child({ component: 'realtime' });
+  const { metrics } = c;
 
   const io = new Server(http, {
     path: '/socket.io',
@@ -220,6 +221,7 @@ export function attachRealtime(http: HttpServer, c: Container, opts: RealtimeOpt
     const { userId, sessionId } = socket.data;
     const me = new Types.ObjectId(userId);
     void socket.join([userRoom(userId), sessionRoom(sessionId)]);
+    metrics.socketClients.inc();
 
     track(
       (async () => {
@@ -282,6 +284,7 @@ export function attachRealtime(http: HttpServer, c: Container, opts: RealtimeOpt
       if (!allowEvent(socket)) return;
       const parsed = locationUpdatePayload.safeParse(payload);
       if (!parsed.success) {
+        metrics.locationUpdates.inc({ result: LocationRejectCode.VALIDATION_ERROR });
         socket.emit('location:rejected', { code: LocationRejectCode.VALIDATION_ERROR });
         return;
       }
@@ -289,7 +292,9 @@ export function attachRealtime(http: HttpServer, c: Container, opts: RealtimeOpt
         (async () => {
           try {
             const outcome = await location.processUpdate(me, parsed.data);
+            metrics.locationUpdates.inc({ result: outcome.ok ? 'accepted' : outcome.code });
             if (outcome.ok) {
+              metrics.locationFanout.observe(outcome.recipients.length);
               emitToFriends(outcome.recipients, 'friend:location', publicLocation(outcome.location));
               return;
             }
@@ -310,6 +315,7 @@ export function attachRealtime(http: HttpServer, c: Container, opts: RealtimeOpt
     });
 
     socket.on('disconnect', () => {
+      metrics.socketClients.dec();
       track(
         (async () => {
           try {
