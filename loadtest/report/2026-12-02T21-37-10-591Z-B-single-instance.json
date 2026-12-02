@@ -1,0 +1,51 @@
+{
+  "scenario": "B-single-instance",
+  "instances": 1,
+  "sockets": 500,
+  "sharers": 200,
+  "holdSeconds": 180,
+  "connect": {
+    "ok": 500,
+    "failures": 0,
+    "ms": {
+      "n": 500,
+      "p50": 13,
+      "p95": 24,
+      "p99": 34,
+      "max": 80
+    },
+    "perInstance": {
+      "http://localhost:3100": 500
+    }
+  },
+  "unexpectedDisconnects": 0,
+  "location": {
+    "sent": 5628,
+    "deliveries": 57296,
+    "latencyMs": {
+      "n": 57296,
+      "p50": 10,
+      "p95": 24,
+      "p99": 48,
+      "max": 83
+    },
+    "nonFriendDeliveries": 0,
+    "rejected": {}
+  },
+  "reconnect": null,
+  "server": {
+    "maxRssMB": 247,
+    "maxHeapMB": 95,
+    "maxLoopLagP99ms": 25
+  },
+  "mongoOpsDuringRun": {
+    "insert": null,
+    "query": null,
+    "update": null,
+    "delete": null,
+    "getmore": null,
+    "command": null
+  },
+  "sharingKeysAtEnd": 201,
+  "presenceKeys95sAfterDisconnect": 0
+}
