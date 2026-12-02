@@ -1,0 +1,2 @@
+# Seed output with short-lived access tokens; never committed.
+.data/
