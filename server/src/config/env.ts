@@ -67,6 +67,9 @@ const EnvSchema = z.object({
   /** Public origin of this API, used to build image URLs. Defaults to http://localhost:PORT. */
   API_PUBLIC_URL: z.url().optional(),
 
+  /** Bearer token for GET /metrics. Without it, /metrics answers only requests from this machine. */
+  METRICS_TOKEN: z.string().min(16).optional(),
+
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
@@ -91,6 +94,7 @@ export interface Config {
   instanceId: string;
   storage: { driver: 'local'; uploadDir: string };
   apiPublicUrl: string;
+  metricsToken?: string;
 }
 
 export class ConfigError extends Error {
@@ -139,6 +143,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     campusBoundaryFile: e.CAMPUS_BOUNDARY_FILE,
     storage: { driver: e.STORAGE_DRIVER, uploadDir: e.UPLOAD_DIR },
     apiPublicUrl: (e.API_PUBLIC_URL ?? `http://localhost:${e.PORT}`).replace(/\/$/, ''),
+    ...(e.METRICS_TOKEN ? { metricsToken: e.METRICS_TOKEN } : {}),
     instanceId: e.INSTANCE_ID ?? `${hostname()}:${process.pid}`,
   };
 }
